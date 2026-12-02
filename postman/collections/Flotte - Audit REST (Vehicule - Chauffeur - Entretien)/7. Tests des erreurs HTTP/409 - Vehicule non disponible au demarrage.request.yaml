@@ -1,0 +1,12 @@
+$kind: http-request
+description: 409 VEHICULE_NON_DISPONIBLE si le vehicule est EN_MAINTENANCE / EN_MISSION / HORS_SERVICE.
+url: ""
+method: PATCH
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 9000

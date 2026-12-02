@@ -1,0 +1,14 @@
+$kind: http-request
+description: Public. 200 = access_token admin (role ADMINISTRATEUR). Utile pour les routes /api/chauffeurs.
+url: ""
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"username":"{{admin_username}}","password":"{{admin_password}}"}'
+scripts:
+  - type: afterResponse
+    code: if (pm.response.code === 200) { pm.environment.set('chauffeur_admin_token', pm.response.json().access_token); }
+    language: text/javascript
+order: 2000

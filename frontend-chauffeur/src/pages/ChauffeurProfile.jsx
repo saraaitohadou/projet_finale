@@ -28,11 +28,16 @@ export default function ChauffeurProfile() {
   useEffect(() => { charger(); }, [charger]);
 
   const changerStatut = async (statut) => {
+    setBusy(true);
     try {
       await api.setStatut(id, statut);
       toast(`Statut changé : ${STATUTS[statut].label}.`);
       charger();
-    } catch (e) { toast(e.message, "bad"); }
+    } catch (e) {
+      toast(e.message, "bad");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const supprimer = async () => {
@@ -54,11 +59,19 @@ export default function ChauffeurProfile() {
 
   if (error) return (
     <>
-      <p className="alert alert-bad">{error}</p>
-      <Link className="btn" to="/chauffeurs">Retour à la liste</Link>
+      <p className="alert alert-bad" role="alert">{error}</p>
+      <Link className="btn" to="/chauffeurs">← Retour à la liste</Link>
     </>
   );
-  if (!c) return <p className="muted">Chargement du profil...</p>;
+  if (!c) {
+    return (
+      <div className="panel skeleton-stack" aria-busy="true" aria-label="Chargement du profil">
+        <div className="skeleton-line" />
+        <div className="skeleton-line" />
+        <div className="skeleton-line" />
+      </div>
+    );
+  }
 
   const etat = permisEtat(c.date_expiration_permis);
 
@@ -66,12 +79,18 @@ export default function ChauffeurProfile() {
     <>
       <header className="page-head">
         <div>
-          <Link to="/chauffeurs" className="back">Retour à la liste</Link>
+          <Link to="/chauffeurs" className="back">← Retour à la liste</Link>
           <h1>{c.prenom} {c.nom}</h1>
         </div>
         <div className="actions">
           <Link className="btn" to={`/chauffeurs/${id}/modifier`}>Modifier</Link>
-          <button className="btn btn-danger-ghost" onClick={() => setSuppression(true)} disabled={c.statut === "EN_MISSION"} title={c.statut === "EN_MISSION" ? "Clôturez d'abord la mission" : undefined}>
+          <button
+            type="button"
+            className="btn btn-danger-ghost"
+            onClick={() => setSuppression(true)}
+            disabled={c.statut === "EN_MISSION"}
+            title={c.statut === "EN_MISSION" ? "Clôturez d'abord la mission" : undefined}
+          >
             Supprimer
           </button>
         </div>
@@ -97,7 +116,7 @@ export default function ChauffeurProfile() {
 
         <div className="stack">
           <section className="panel">
-            <h2>Statut & Véhicule</h2>
+            <h2>Statut &amp; Véhicule</h2>
             <p><StatusBadge statut={c.statut} /></p>
             <div style={{ marginTop: "8px", fontSize: "0.95rem" }}>
               <strong>Véhicule assigné : </strong>
@@ -112,7 +131,9 @@ export default function ChauffeurProfile() {
             {TRANSITIONS[c.statut]?.length > 0 && (
               <div className="actions" style={{ marginTop: "12px" }}>
                 {TRANSITIONS[c.statut].map((s) => (
-                  <button key={s} className="btn btn-sm" onClick={() => changerStatut(s)}>Passer en « {STATUTS[s].label} »</button>
+                  <button type="button" key={s} className="btn btn-sm" disabled={busy} onClick={() => changerStatut(s)}>
+                    Passer en « {STATUTS[s].label} »
+                  </button>
                 ))}
               </div>
             )}
@@ -139,11 +160,11 @@ export default function ChauffeurProfile() {
               </select>
             </label>
             {compat && !compat.erreur && (
-              <p className={compat.compatible ? "yes-text" : "error"}>
+              <p className={compat.compatible ? "yes-text" : "error"} style={{ marginTop: 10 }}>
                 {compat.compatible ? `Le permis ${c.categorie_permis} permet de conduire cette catégorie.` : `Le permis ${c.categorie_permis} ne permet pas de conduire cette catégorie.`}
               </p>
             )}
-            {compat?.erreur && <p className="error">{compat.erreur}</p>}
+            {compat?.erreur && <p className="error" style={{ marginTop: 10 }}>{compat.erreur}</p>}
           </section>
         </div>
       </div>

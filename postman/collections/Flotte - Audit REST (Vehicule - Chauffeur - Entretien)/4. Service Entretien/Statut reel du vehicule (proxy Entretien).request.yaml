@@ -1,0 +1,8 @@
+$kind: http-request
+description: Nouveau proxy ajoute pendant l'audit. 200 = {"data":{id,statut,kilometrage,...}} relaye par le service Vehicule (X-API-Key cote Entretien). 404 = VEHICULE_INTROUVABLE, 503 = VEHICULE_SERVICE_INDISPONIBLE, 403 pour un JWT CHAUFFEUR. Consomme par l'UI pour afficher 'Statut vehicule'.
+url: ""
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+order: 2000

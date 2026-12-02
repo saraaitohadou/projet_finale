@@ -1,0 +1,5 @@
+$kind: http-request
+description: '401 "Authentification requise : token {{bearer_token_0mh3}}".'
+url: ""
+method: GET
+order: 3000

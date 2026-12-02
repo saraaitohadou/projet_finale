@@ -1,0 +1,12 @@
+$kind: http-request
+description: 200 = TERMINE. Vehicule repasse DISPONIBLE, kilometrage mis a jour, echeance recalculee.
+url: ""
+method: PATCH
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"kilometrage":45400,"cout":150}'
+order: 7000

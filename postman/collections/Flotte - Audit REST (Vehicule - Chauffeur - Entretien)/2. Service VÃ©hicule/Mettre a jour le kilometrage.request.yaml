@@ -1,0 +1,12 @@
+$kind: http-request
+description: 200 = compteur mis a jour.
+url: ""
+method: PATCH
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"kilometrage":45400}'
+order: 6000

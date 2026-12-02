@@ -1,0 +1,7 @@
+$kind: http-request
+description: "Simuler avec: docker compose exec -T -e VEHICULE_SERVICE_URL=http://127.0.0.1:9 entretien-app php artisan tinker --execute (voir rapport). Entretien renvoie 503 VEHICULE_SERVICE_INDISPONIBLE."
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+order: 11000

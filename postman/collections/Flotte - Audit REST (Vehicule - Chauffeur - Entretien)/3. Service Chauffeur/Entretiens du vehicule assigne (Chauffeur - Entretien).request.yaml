@@ -1,0 +1,8 @@
+$kind: http-request
+name: Entretiens du vehicule assigne (Chauffeur -> Entretien)
+description: "Appel inter-services reel (apres correction) : le service Chauffeur emet un JWT de service vers /api/entretiens... 200 = liste."
+url: ""
+method: GET
+headers:
+  Authorization: Bearer {{chauffeur_token}}
+order: 8000

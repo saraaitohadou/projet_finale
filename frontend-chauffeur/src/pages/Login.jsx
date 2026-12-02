@@ -34,10 +34,54 @@ function defautPour(role) {
   return ESPACE_CHAUFFEUR_URL;
 }
 
+function RoleIcon({ id }) {
+  if (id === "chauffeur") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <circle cx="9" cy="10" r="2" />
+        <path d="M6 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2" />
+        <path d="M15 9.5h3.5" />
+        <path d="M15 13h3.5" />
+      </svg>
+    );
+  }
+  if (id === "gestionnaire") {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+    </svg>
+  );
+}
+
+function EyeIcon({ open }) {
+  if (open) {
+    return (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
 const ONGLETS = [
-  { id: "chauffeur", icon: "🚚", label: "Chauffeur" },
-  { id: "gestionnaire", icon: "🔧", label: "Gestionnaire" },
-  { id: "admin", icon: "🛡️", label: "Administrateur" },
+  { id: "chauffeur", label: "Chauffeur" },
+  { id: "gestionnaire", label: "Gestionnaire" },
+  { id: "admin", label: "Administrateur" },
 ];
 
 export default function Login() {
@@ -52,6 +96,7 @@ export default function Login() {
   const [numeroPermis, setNumeroPermis] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [loading, setLoading] = useState(false);
@@ -71,8 +116,6 @@ export default function Login() {
 
   const retourDemande = urlAutorisee(redirectParam);
 
-  // Deja connecte sur le login : on honore enfin le ?redirect= au lieu de
-  // renvoyer systematiquement vers /chauffeurs.
   useEffect(() => {
     if (user && !redirecting && !isLogout && retourDemande) {
       window.location.replace(retourDemande);
@@ -87,6 +130,7 @@ export default function Login() {
     setRole(newRole);
     setError("");
     setSuccessMsg("");
+    setShowSecret(false);
   };
 
   const envoyer = async (e) => {
@@ -125,7 +169,6 @@ export default function Login() {
       } finally {
         setLoading(false);
       }
-
     } else if (role === "gestionnaire") {
       if (!username.trim() || !password) {
         setError("Veuillez saisir votre identifiant et votre mot de passe gestionnaire.");
@@ -153,7 +196,6 @@ export default function Login() {
       } finally {
         setLoading(false);
       }
-
     } else {
       if (!username.trim() || !password) {
         setError("Veuillez saisir votre nom d'utilisateur et votre mot de passe administrateur.");
@@ -204,25 +246,29 @@ export default function Login() {
           </div>
         </div>
 
-        <h1>Connexion</h1>
-        <p className="muted">Choisissez votre rôle pour accéder à votre espace dédié.</p>
+        <div>
+          <h1>Connexion</h1>
+          <p className="muted">Choisissez votre rôle pour accéder à votre espace dédié.</p>
+        </div>
 
-        <div className="role-selector" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "6px" }}>
+        <div className="role-selector role-selector-3" role="tablist" aria-label="Sélection du rôle">
           {ONGLETS.map((o) => (
             <button
               key={o.id}
               type="button"
+              role="tab"
+              aria-selected={role === o.id}
               className={`role-tab-btn ${role === o.id ? "active" : ""}`}
               onClick={() => handleRoleChange(o.id)}
-              style={{ fontSize: "0.85rem", padding: "8px 6px", justifyContent: "center" }}
             >
-              <span>{o.icon}</span> {o.label}
+              <RoleIcon id={o.id} />
+              <span>{o.label}</span>
             </button>
           ))}
         </div>
 
         {error && <p className="alert alert-bad" role="alert">{error}</p>}
-        {successMsg && <p className="alert alert-ok" role="alert">{successMsg}</p>}
+        {successMsg && <p className="alert alert-ok" role="status">{successMsg}</p>}
 
         {role === "chauffeur" ? (
           <>
@@ -230,7 +276,7 @@ export default function Login() {
               <span>CIN Conducteur</span>
               <input
                 value={cin}
-                onChange={(e) => setCin(e.target.value)}
+                onChange={(e) => { setCin(e.target.value); if (error) setError(""); }}
                 placeholder="Ex. J123456"
                 autoComplete="username"
                 style={{ textTransform: "uppercase" }}
@@ -240,12 +286,23 @@ export default function Login() {
             </label>
             <label className="field">
               <span>Numéro de permis</span>
-              <input
-                value={numeroPermis}
-                onChange={(e) => setNumeroPermis(e.target.value)}
-                placeholder="Ex. PERM-88412"
-                autoComplete="current-password"
-              />
+              <div className="input-wrap">
+                <input
+                  type={showSecret ? "text" : "password"}
+                  value={numeroPermis}
+                  onChange={(e) => { setNumeroPermis(e.target.value); if (error) setError(""); }}
+                  placeholder="Ex. PERM-88412"
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  className="input-toggle"
+                  onClick={() => setShowSecret((s) => !s)}
+                  aria-label={showSecret ? "Masquer le numéro de permis" : "Afficher le numéro de permis"}
+                >
+                  <EyeIcon open={showSecret} />
+                </button>
+              </div>
             </label>
           </>
         ) : (
@@ -256,7 +313,7 @@ export default function Login() {
               </span>
               <input
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => { setUsername(e.target.value); if (error) setError(""); }}
                 placeholder={role === "admin" ? "Ex. admin" : "Ex. gest1"}
                 autoComplete="username"
                 autoFocus
@@ -264,18 +321,28 @@ export default function Login() {
             </label>
             <label className="field">
               <span>Mot de passe</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-              />
+              <div className="input-wrap">
+                <input
+                  type={showSecret ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); if (error) setError(""); }}
+                  placeholder="••••••••"
+                  autoComplete="current-password"
+                />
+                <button
+                  type="button"
+                  className="input-toggle"
+                  onClick={() => setShowSecret((s) => !s)}
+                  aria-label={showSecret ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                >
+                  <EyeIcon open={showSecret} />
+                </button>
+              </div>
             </label>
           </>
         )}
 
-        <button className="btn btn-primary btn-block" disabled={loading}>
+        <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
           {loading ? "Connexion en cours..." : libelleBouton}
         </button>
       </form>

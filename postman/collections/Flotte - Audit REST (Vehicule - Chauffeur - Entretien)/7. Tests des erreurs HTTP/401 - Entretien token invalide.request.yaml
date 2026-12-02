@@ -1,0 +1,7 @@
+$kind: http-request
+description: 401 TOKEN_INVALIDE.
+url: ""
+method: GET
+headers:
+  Authorization: "{{bearer_token_0x0a}}"
+order: 2000

@@ -1,0 +1,10 @@
+$kind: collection
+name: Flotte - Audit REST (Vehicule / Chauffeur / Entretien)
+description: "Collection reelle, sans endpoint invente. Ports hotes: Vehicule 8001, Chauffeur 8002, Entretien 8004. JWT Entretien = variable {{token}}; X-API-Key = {{service_api_key}}. Voir rapport final pour les preuves HTTP."
+variables:
+  - key: bearer_token_0x0a
+    secret: true
+    disabled: false
+  - key: bearer_token_0mh3
+    secret: true
+    disabled: false

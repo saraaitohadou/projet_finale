@@ -1,0 +1,8 @@
+$kind: http-request
+description: 404. Entretien le traduit en 404 VEHICULE_INTROUVABLE.
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 5000

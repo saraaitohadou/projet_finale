@@ -1,0 +1,11 @@
+$kind: http-request
+description: ADMINISTRATEUR uniquement. 200 = archive_at renseigne (jamais de suppression physique). 409 si statut incompatible.
+url: ""
+method: DELETE
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+body:
+  type: json
+  content: ""
+order: 9000

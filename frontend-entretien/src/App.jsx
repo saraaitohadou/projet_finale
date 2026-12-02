@@ -15,8 +15,9 @@ import Vehicules from "./pages/Vehicules.jsx";
 import { STAFF, DECLARANTS, ROLES } from "./roles.js";
 import { clearToken } from "./auth.js";
 
+const host = typeof window !== "undefined" ? window.location.hostname : "localhost";
 const UNIFIED_LOGIN_URL =
-  import.meta.env.VITE_UNIFIED_LOGIN_URL ?? "http://localhost:5174/connexion";
+  import.meta.env.VITE_UNIFIED_LOGIN_URL || `http://${host}:5174/connexion`;
 
 function RedirectToUnifiedLogin() {
   useEffect(() => {

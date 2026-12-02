@@ -1,0 +1,8 @@
+$kind: http-request
+description: 200 = liste obtenue par appel HTTP reel vers Service Vehicule.
+url: ""
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+order: 12000

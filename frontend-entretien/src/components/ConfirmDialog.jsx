@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
-export default function ConfirmDialog({ title, children, confirmLabel = "Confirmer", busy, onConfirm, onCancel }) {
+export default function ConfirmDialog({ title, children, confirmLabel = "Confirmer", tone = "danger", busy, onConfirm, onCancel }) {
   const ref = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     const el = ref.current;
@@ -10,12 +11,23 @@ export default function ConfirmDialog({ title, children, confirmLabel = "Confirm
   }, []);
 
   return (
-    <dialog ref={ref} className="dialog" onCancel={onCancel} onClick={(e) => e.target === ref.current && onCancel()}>
-      <h2>{title}</h2>
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      onCancel={onCancel}
+      onClick={(e) => e.target === ref.current && onCancel()}
+    >
+      <h2 id={titleId}>{title}</h2>
       <div className="dialog-body">{children}</div>
       <div className="dialog-actions">
-        <button className="btn" onClick={onCancel} disabled={busy}>Annuler</button>
-        <button className="btn btn-danger" onClick={onConfirm} disabled={busy}>
+        <button type="button" className="btn" onClick={onCancel} disabled={busy}>Annuler</button>
+        <button
+          type="button"
+          className={`btn ${tone === "primary" ? "btn-primary" : "btn-danger"}`}
+          onClick={onConfirm}
+          disabled={busy}
+        >
           {busy ? "Un instant..." : confirmLabel}
         </button>
       </div>

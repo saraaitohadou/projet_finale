@@ -1,0 +1,8 @@
+$kind: http-request
+description: 200 = liste filtree.
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 4000

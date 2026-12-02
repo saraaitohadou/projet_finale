@@ -1,0 +1,12 @@
+$kind: http-request
+description: 404 VEHICULE_INTROUVABLE. Aucune ligne creee (verifie en base).
+url: ""
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"vehicule_id":999999,"type":"PREVENTIF","categorie":"VIDANGE","description":"Test 404","date_entretien":"2026-11-23","kilometrage":45300,"cout":0}'
+order: 8000

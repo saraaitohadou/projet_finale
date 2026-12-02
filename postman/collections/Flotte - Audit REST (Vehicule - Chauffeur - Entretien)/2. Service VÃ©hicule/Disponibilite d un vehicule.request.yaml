@@ -1,0 +1,8 @@
+$kind: http-request
+description: '200 = {"disponible": true/false}. 404 si inexistant.'
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 3000

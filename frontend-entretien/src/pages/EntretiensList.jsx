@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, ARCHIVES } from "../api.js";
+import { useAuth } from "../components/AuthContext.jsx";
 import { StatusBadge, TypeBadge } from "../components/Badges.jsx";
-import { STATUTS, TYPES, formatDate, formatKm, formatMoney } from "../utils.js";
+import { ROLES } from "../roles.js";
+import { STATUTS, TYPES, formatCategorie, formatDate, formatKm, formatMoney } from "../utils.js";
 
 export default function EntretiensList() {
+  const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState(null);
@@ -53,36 +56,38 @@ export default function EntretiensList() {
     setParams(next);
   };
 
+  const filtreActif = Boolean(statut || type || vehicule || archives !== ARCHIVES.MASQUER);
+
   return (
     <>
       <div className="page-head">
         <div>
           <h1>Entretiens</h1>
-          <p className="muted">{meta ? `${meta.total} entretien(s)` : "Liste des entretiens"}</p>
+          <p className="muted">{meta ? `${meta.total} entretien${meta.total > 1 ? "s" : ""}` : "Liste des entretiens"}</p>
         </div>
-        {user?.role === ROLES.ADMIN && <Link className="btn btn-primary" to="/entretien/nouveau">Nouvel entretien</Link>}
+        {user?.role === ROLES.ADMIN && <Link className="btn btn-primary" to="/entretien/nouveau">+ Nouvel entretien</Link>}
       </div>
 
-      <div className="panel" style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
-        <label className="field" style={{ margin: 0 }}>
+      <section className="filters" aria-label="Filtres des entretiens">
+        <label className="field">
           <span>Statut</span>
           <select value={statut} onChange={(e) => setFiltre("statut", e.target.value)}>
             <option value="">Tous</option>
             {Object.entries(STATUTS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </label>
-        <label className="field" style={{ margin: 0 }}>
+        <label className="field">
           <span>Type</span>
           <select value={type} onChange={(e) => setFiltre("type", e.target.value)}>
             <option value="">Tous</option>
             {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
         </label>
-        <label className="field" style={{ margin: 0 }}>
-          <span>Vehicule (id)</span>
-          <input type="number" min="1" value={vehicule} onChange={(e) => setFiltre("vehicule_id", e.target.value)} />
+        <label className="field">
+          <span>Véhicule (ID)</span>
+          <input type="number" min="1" placeholder="Ex. 1" value={vehicule} onChange={(e) => setFiltre("vehicule_id", e.target.value)} />
         </label>
-        <label className="field" style={{ margin: 0 }}>
+        <label className="field">
           <span>Archives</span>
           <select
             value={archives}
@@ -93,48 +98,63 @@ export default function EntretiensList() {
             <option value={ARCHIVES.SEULEMENT}>Seulement</option>
           </select>
         </label>
-        {(statut || type || vehicule || archives !== ARCHIVES.MASQUER) && (
-          <button className="btn" onClick={() => setParams({})}>Reinitialiser</button>
+        {filtreActif && (
+          <button type="button" className="btn btn-ghost" onClick={() => setParams({})}>Réinitialiser</button>
         )}
-      </div>
+      </section>
 
       {error && <p className="alert alert-bad" role="alert">{error}</p>}
 
-      <div className="panel" style={{ overflowX: "auto" }}>
+      <div className="table-wrap">
         {loading ? (
-          <p className="muted">Chargement...</p>
+          <div style={{ padding: 20 }} className="skeleton-stack" aria-busy="true" aria-label="Chargement des entretiens">
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+          </div>
         ) : rows.length === 0 ? (
-          <p className="muted">Aucun entretien ne correspond aux filtres.</p>
+          <div className="empty-box">
+            <h3>Aucun entretien trouvé</h3>
+            <p>{filtreActif ? "Aucun entretien ne correspond aux filtres sélectionnés." : "Aucun entretien n'est encore planifié."}</p>
+            {filtreActif ? (
+              <button type="button" className="btn" onClick={() => setParams({})}>Réinitialiser les filtres</button>
+            ) : (
+              user?.role === ROLES.ADMIN && <Link className="btn btn-primary" to="/entretien/nouveau">+ Nouvel entretien</Link>
+            )}
+          </div>
         ) : (
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table className="table">
             <thead>
-              <tr style={{ textAlign: "left", color: "var(--muted)", fontSize: "0.85rem" }}>
-                <th style={{ padding: 8 }}>#</th>
-                <th>Vehicule</th>
+              <tr>
+                <th>#</th>
+                <th>Véhicule</th>
                 <th>Type</th>
-                <th>Categorie</th>
+                <th>Catégorie</th>
                 <th>Date</th>
-                <th>Km</th>
-                <th className="right">Cout</th>
-                <th style={{ paddingLeft: 16 }}>Statut</th>
-                <th></th>
+                <th>Kilométrage</th>
+                <th className="right">Coût</th>
+                <th>Statut</th>
+                <th className="right">Action</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((e) => (
-                <tr key={e.id} style={{ borderTop: "1px solid var(--line)" }}>
-                  <td style={{ padding: 8 }}>{e.id}</td>
-                  <td>#{e.vehicule_id}</td>
+                <tr key={e.id}>
+                  <td><strong>#{e.id}</strong></td>
+                  <td>Véhicule #{e.vehicule_id}</td>
                   <td><TypeBadge type={e.type} /></td>
-                  <td>{e.categorie}</td>
+                  <td>{formatCategorie(e.categorie)}</td>
                   <td>{formatDate(e.date_entretien)}</td>
                   <td>{formatKm(e.kilometrage)}</td>
                   <td className="right">{formatMoney(e.cout)}</td>
-                  <td style={{ paddingLeft: 16 }}>
+                  <td>
                     <StatusBadge statut={e.statut} />
-                    {e.archive && <span className="badge badge-mute" style={{ marginLeft: 6 }}>Archive</span>}
+                    {e.archive && <span className="badge badge-mute" style={{ marginLeft: 6 }}>Archivé</span>}
                   </td>
-                  <td className="right"><Link to={`/entretien/${e.id}`}>Detail</Link></td>
+                  <td className="right">
+                    <Link className="btn btn-sm" to={`/entretien/${e.id}`}>Détails</Link>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -143,11 +163,11 @@ export default function EntretiensList() {
       </div>
 
       {meta && meta.last_page > 1 && (
-        <div style={{ display: "flex", gap: 12, alignItems: "center", justifyContent: "center" }}>
-          <button className="btn" disabled={page <= 1} onClick={() => allerPage(page - 1)}>Precedent</button>
-          <span className="muted">Page {meta.current_page} / {meta.last_page}</span>
-          <button className="btn" disabled={page >= meta.last_page} onClick={() => allerPage(page + 1)}>Suivant</button>
-        </div>
+        <nav className="pager" aria-label="Pagination">
+          <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => allerPage(page - 1)}>Précédent</button>
+          <span className="muted small tabular">Page {meta.current_page} / {meta.last_page}</span>
+          <button type="button" className="btn btn-sm" disabled={page >= meta.last_page} onClick={() => allerPage(page + 1)}>Suivant</button>
+        </nav>
       )}
     </>
   );

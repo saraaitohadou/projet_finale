@@ -1,0 +1,8 @@
+$kind: http-request
+description: 200 = {id, immatriculation, kilometrage, statut, ...}. 404 si inexistant.
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 2000

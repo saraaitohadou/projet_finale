@@ -1,0 +1,12 @@
+$kind: http-request
+name: "Chauffeur -> Entretien : signalement ( apres correction )"
+description: POST /api/entretiens avec le JWT de service. 201.
+url: ""
+method: POST
+headers:
+  Authorization: Bearer {{token_service_chauffeur}}
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"vehicule_id":{{vehicule_id}},"type":"CORRECTIF","categorie":"PANNE","description":"Signale via espace chauffeur","date_entretien":"2026-11-23","kilometrage":45300,"cout":0}'
+order: 4000

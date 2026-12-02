@@ -1,0 +1,12 @@
+$kind: http-request
+description: 201 = declaration. 422 si chauffeur/vehicule invalide.
+url: ""
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"chauffeur_id":{{chauffeur_id}},"vehicule_id":{{vehicule_id}},"kilometrage":45300,"description":"Panne REST"}'
+order: 15000

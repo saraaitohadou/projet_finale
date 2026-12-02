@@ -1,9 +1,11 @@
+const host = typeof window !== 'undefined' ? window.location.hostname : 'localhost'
+
 export const MODULES = [
   {
     id: 'vehicules',
     titre: 'Gestion des Véhicules',
     description: 'Parc automobile, immatriculations, kilométrage et disponibilité.',
-    urlFrontend: import.meta.env.VITE_URL_VEHICULES ?? 'http://localhost:5173/vehicules',
+    urlFrontend: import.meta.env.VITE_URL_VEHICULES || `http://${host}:5173/vehicules`,
     portBackend: '8001',
     badge: 'PHP / MySQL',
     couleur: 'bg-blue-600',
@@ -12,7 +14,7 @@ export const MODULES = [
     id: 'chauffeurs',
     titre: 'Gestion des Chauffeurs',
     description: 'Conducteurs, permis de conduire, affectations et missions.',
-    urlFrontend: import.meta.env.VITE_URL_CHAUFFEURS ?? 'http://localhost:5174/chauffeurs',
+    urlFrontend: import.meta.env.VITE_URL_CHAUFFEURS || `http://${host}:5174/chauffeurs`,
     portBackend: '8002',
     badge: 'FastAPI',
     couleur: 'bg-emerald-600',
@@ -21,7 +23,7 @@ export const MODULES = [
     id: 'carburant',
     titre: 'Suivi Carburant',
     description: 'Pleins, consommation moyenne, cartes carburant et coûts.',
-    urlFrontend: import.meta.env.VITE_URL_CARBURANT ?? 'http://localhost:5175',
+    urlFrontend: import.meta.env.VITE_URL_CARBURANT || `http://${host}:5175`,
     portBackend: '8003',
     badge: 'Node / API',
     couleur: 'bg-amber-600',
@@ -30,7 +32,7 @@ export const MODULES = [
     id: 'entretien',
     titre: 'Maintenance & Entretien',
     description: 'Révisions périodiques, réparations, échéances et historique.',
-    urlFrontend: import.meta.env.VITE_URL_ENTRETIEN ?? 'http://localhost:5176/entretien',
+    urlFrontend: import.meta.env.VITE_URL_ENTRETIEN || `http://${host}:5176/entretien`,
     portBackend: '8004',
     badge: 'Laravel',
     couleur: 'bg-purple-600',

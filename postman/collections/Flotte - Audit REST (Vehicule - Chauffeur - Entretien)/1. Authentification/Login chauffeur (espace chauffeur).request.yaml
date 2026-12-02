@@ -1,0 +1,14 @@
+$kind: http-request
+description: Public. 200 = access_token chauffeur (role CHAUFFEUR), avec id_chauffeur dans le JWT.
+url: ""
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"cin":"{{chauffeur_cin}}","numero_permis":"{{chauffeur_permis}}"}'
+scripts:
+  - type: afterResponse
+    code: if (pm.response.code === 200) { pm.environment.set('chauffeur_token', pm.response.json().access_token); }
+    language: text/javascript
+order: 3000

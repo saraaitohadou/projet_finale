@@ -42,7 +42,6 @@ export default function ChauffeurForm() {
   const [loading, setLoading] = useState(edition);
   const [saving, setSaving] = useState(false);
 
-  // Chargement de la liste des véhicules depuis vehicule-service
   useEffect(() => {
     api.vehicules()
       .then((data) => setVehicules(Array.isArray(data) ? data : []))
@@ -69,6 +68,7 @@ export default function ChauffeurForm() {
   const set = (champ) => (e) => {
     setForm((f) => ({ ...f, [champ]: e.target.value }));
     setErrors((er) => ({ ...er, [champ]: undefined }));
+    if (globalError) setGlobalError(null);
   };
 
   const envoyer = async (e) => {
@@ -102,7 +102,6 @@ export default function ChauffeurForm() {
     }
   };
 
-  // Un CIN ou un permis appartient déjà à un chauffeur désactivé : on propose de le réactiver
   const reactiver = async () => {
     try {
       await api.reactiver(globalError.idInactif, form.date_expiration_permis || undefined);
@@ -113,7 +112,15 @@ export default function ChauffeurForm() {
     }
   };
 
-  if (loading) return <p className="muted">Chargement...</p>;
+  if (loading) {
+    return (
+      <div className="panel form skeleton-stack" aria-busy="true" aria-label="Chargement du formulaire">
+        <div className="skeleton-line" />
+        <div className="skeleton-line" />
+        <div className="skeleton-line" />
+      </div>
+    );
+  }
 
   const champ = (nom, label, props = {}, hint) => (
     <label className={`field ${errors[nom] ? "field-error" : ""}`}>
@@ -127,6 +134,7 @@ export default function ChauffeurForm() {
     <>
       <header className="page-head">
         <div>
+          <Link to={edition ? `/chauffeurs/${id}` : "/chauffeurs"} className="back">← Retour</Link>
           <h1>{edition ? "Modifier le chauffeur" : "Ajouter un chauffeur"}</h1>
           <p className="muted">{edition ? "Mettez à jour les informations puis enregistrez." : "Le chauffeur sera créé avec le statut Disponible."}</p>
         </div>
@@ -134,31 +142,30 @@ export default function ChauffeurForm() {
 
       <form className="panel form" onSubmit={envoyer} noValidate>
         {globalError && (
-          <div className="alert alert-bad">
-            <p>{globalError.message}</p>
+          <div className="alert alert-bad" role="alert">
+            <p style={{ margin: 0 }}>{globalError.message}</p>
             {globalError.code === "CHAUFFEUR_INACTIF_EXISTANT" && (
-              <button type="button" className="btn btn-sm" onClick={reactiver}>Réactiver ce chauffeur</button>
+              <button type="button" className="btn btn-sm" style={{ marginTop: 8 }} onClick={reactiver}>Réactiver ce chauffeur</button>
             )}
           </div>
         )}
 
         <div className="form-grid">
-          {champ("prenom", "Prénom", { autoComplete: "given-name" })}
-          {champ("nom", "Nom", { autoComplete: "family-name" })}
-          {champ("cin", "CIN", { style: { textTransform: "uppercase" } }, "Exemple : AB123456")}
-          {champ("telephone", "Téléphone (facultatif)", { inputMode: "tel" }, "Exemple : 0612345678")}
-          {champ("numero_permis", "Numéro de permis")}
+          {champ("prenom", "Prénom *", { autoComplete: "given-name" })}
+          {champ("nom", "Nom *", { autoComplete: "family-name" })}
+          {champ("cin", "CIN *", { style: { textTransform: "uppercase" }, placeholder: "Ex. AB123456" }, "1 ou 2 lettres + 5 ou 6 chiffres")}
+          {champ("telephone", "Téléphone (facultatif)", { inputMode: "tel", placeholder: "Ex. 0612345678" }, "Format : 06XXXXXXXX ou +2126XXXXXXXX")}
+          {champ("numero_permis", "Numéro de permis *", { placeholder: "Ex. PERM-88412" })}
           <label className="field">
-            <span>Catégorie de permis</span>
+            <span>Catégorie de permis *</span>
             <select value={form.categorie_permis} onChange={set("categorie_permis")}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>
-          {champ("date_expiration_permis", "Date d'expiration du permis", { type: "date" })}
+          {champ("date_expiration_permis", "Date d'expiration du permis *", { type: "date" })}
 
-          {/* Sélection du véhicule issu du service véhicule */}
           <label className="field">
-            <span>Véhicule assigné (service véhicule)</span>
+            <span>Véhicule assigné (optionnel)</span>
             <select value={form.vehicule_id} onChange={set("vehicule_id")}>
               <option value="">— Aucun véhicule —</option>
               {vehicules.map((v) => (
@@ -172,7 +179,7 @@ export default function ChauffeurForm() {
 
         <div className="form-actions">
           <Link className="btn" to={edition ? `/chauffeurs/${id}` : "/chauffeurs"}>Annuler</Link>
-          <button className="btn btn-primary" disabled={saving}>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
             {saving ? "Enregistrement..." : edition ? "Enregistrer les modifications" : "Ajouter le chauffeur"}
           </button>
         </div>

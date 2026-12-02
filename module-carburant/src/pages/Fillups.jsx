@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Download, Pencil, Trash2, Search, ChevronLeft, ChevronRight, Fuel } from "lucide-react";
 import { Link } from "react-router-dom";
 import { deleteFill, getFills } from "../services/api";
 import { formatDate, formatMontant, formatNombre } from "../utils/formatters";
@@ -10,6 +10,7 @@ import { useAuth } from "../components/AuthContext";
 import useCarburantReferences from "../hooks/useCarburantReferences";
 
 const PAGE_SIZE = 20;
+const EMPTY_FILTERS = { vehicule_id: "", chauffeur_id: "", type_carburant: "", date_debut: "", date_fin: "" };
 
 const csvValue = (value) => {
   let text = String(value ?? "");
@@ -23,20 +24,25 @@ export default function Fillups() {
   const { vehicles, drivers, vehicleLabels, driverLabels, loading: referencesLoading, error: referencesError } = useCarburantReferences();
   const [fills, setFills] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState({ vehicule_id: "", chauffeur_id: "", type_carburant: "", date_debut: "", date_fin: "" });
+  const [error, setError] = useState("");
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(0);
   const [sort, setSort] = useState({ key: "date_plein", direction: "desc" });
   const [toDelete, setToDelete] = useState(null);
   const [toast, setToast] = useState(null);
 
-  const load = () => {
+  const load = (activeFilters = filters) => {
     setLoading(true);
-    getFills({ ...filters, limit: 500 })
+    setError("");
+    getFills({ ...activeFilters, limit: 500 })
       .then(setFills)
-      .catch((error) => setToast({ type: "error", message: error.message }))
+      .catch((err) => {
+        setError(err.message || "Impossible de charger la liste des pleins.");
+        setToast({ type: "error", message: err.message });
+      })
       .finally(() => setLoading(false));
   };
-  useEffect(load, []);
+  useEffect(() => { load(EMPTY_FILTERS); }, []);
 
   const labelVehicule = (id) => vehicleLabels.get(id) ?? (referencesLoading ? "Chargement…" : "Véhicule inconnu");
   const labelChauffeur = (id) => id == null ? "—" : driverLabels.get(id) ?? (referencesLoading ? "Chargement…" : "Chauffeur inconnu");
@@ -53,11 +59,12 @@ export default function Fillups() {
   const submitFilters = (event) => {
     event.preventDefault();
     setPage(0);
-    load();
+    load(filters);
   };
   const resetFilters = () => {
-    setFilters({ vehicule_id: "", chauffeur_id: "", type_carburant: "", date_debut: "", date_fin: "" });
+    setFilters(EMPTY_FILTERS);
     setPage(0);
+    load(EMPTY_FILTERS);
   };
   const exportCsv = () => {
     const lines = [
@@ -76,15 +83,21 @@ export default function Fillups() {
       await deleteFill(toDelete.id);
       setToDelete(null);
       setToast({ type: "success", message: "Plein supprimé." });
-      load();
-    } catch (error) {
-      setToast({ type: "error", message: error.message });
+      load(filters);
+    } catch (err) {
+      setToast({ type: "error", message: err.message });
     }
   };
 
   return (
     <main className="page-content">
       {referencesError && <div className="error-banner" role="alert">Impossible de charger les immatriculations ou les chauffeurs : {referencesError}</div>}
+      {error && (
+        <div className="error-banner" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+          <span>{error}</span>
+          <button type="button" className="secondary-button" onClick={() => load(filters)}>Réessayer</button>
+        </div>
+      )}
       <form className="filter-bar" onSubmit={submitFilters}>
         <label><span>Véhicule</span><select value={filters.vehicule_id} onChange={(event) => setFilters({ ...filters, vehicule_id: event.target.value })}><option value="">Tous</option>{vehicles.map((vehicle) => <option key={vehicle.id} value={vehicle.id}>{vehicle.immatriculation}</option>)}</select></label>
         {!chauffeur && <label><span>Chauffeur</span><select value={filters.chauffeur_id} onChange={(event) => setFilters({ ...filters, chauffeur_id: event.target.value })}><option value="">Tous</option>{drivers.map((driver) => <option key={driver.id_chauffeur} value={driver.id_chauffeur}>{driver.nom} {driver.prenom}</option>)}</select></label>}
@@ -100,7 +113,12 @@ export default function Fillups() {
           {!chauffeur && <button className="secondary-button" type="button" onClick={exportCsv}><Download size={16} /> Exporter CSV</button>}
         </div>
         {loading ? <div className="skeleton-table" aria-label="Chargement"><div /><div /><div /><div /><div /></div> : fills.length === 0 ? (
-          <div className="empty-state"><span className="empty-illustration">⛽</span><h3>Aucun plein trouvé</h3><p>Modifiez les filtres{!chauffeur ? " ou créez un nouveau plein" : ""}.</p>{!chauffeur && <Link className="primary-button" to="/nouveau">Nouveau plein</Link>}</div>
+          <div className="empty-state">
+            <span className="empty-illustration"><Fuel size={26} /></span>
+            <h3>Aucun plein trouvé</h3>
+            <p>Modifiez les filtres{!chauffeur ? " ou créez un nouveau plein" : ""}.</p>
+            {!chauffeur && <Link className="primary-button" to="/nouveau">Nouveau plein</Link>}
+          </div>
         ) : (
           <div className="table-scroll">
             <table className="data-table" aria-label="Liste des pleins">

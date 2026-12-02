@@ -1,0 +1,12 @@
+$kind: http-request
+description: "Saga reelle : verifie le vehicule puis le passe EN_MISSION. 200 ou 409."
+url: ""
+method: POST
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"vehicule_id":{{vehicule_id}},"categorie_vehicule":"VP"}'
+order: 5000

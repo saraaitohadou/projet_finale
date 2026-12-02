@@ -1,0 +1,12 @@
+$kind: http-request
+description: 422 VALIDATION_ERREUR avec details par champ.
+url: ""
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"vehicule_id":{{vehicule_id}},"type":"INCONNU"}'
+order: 10000

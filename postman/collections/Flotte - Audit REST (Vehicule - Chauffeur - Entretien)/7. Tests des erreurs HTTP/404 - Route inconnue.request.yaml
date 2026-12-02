@@ -1,0 +1,8 @@
+$kind: http-request
+description: "404 : le prefixe /api est obligatoire sur Entretien (chemin sans /api inexistant)."
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 12000

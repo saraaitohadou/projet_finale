@@ -1,5 +1,5 @@
 import { vehicules as api } from './api'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Alerte, BTN, Badge, CARBURANTS, Field, Modal, inp, km } from './ui'
 
 const ANNEE_MAX = new Date().getFullYear()
@@ -17,7 +17,10 @@ export default function VehiculeForm({ vehicule, onClose, onSaved }) {
   })
   const [err, setErr] = useState({})
   const [enCours, setEnCours] = useState(false)
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
+  const set = (k) => (e) => {
+    setF((prev) => ({ ...prev, [k]: e.target.value }))
+    setErr((prev) => ({ ...prev, [k]: undefined, global: undefined }))
+  }
 
   const valider = () => {
     const e = {}
@@ -38,7 +41,7 @@ export default function VehiculeForm({ vehicule, onClose, onSaved }) {
     if (Object.keys(e).length) return
     setEnCours(true)
     const data = {
-      immatriculation: f.immatriculation.trim(),
+      immatriculation: f.immatriculation.trim().toUpperCase(),
       marque: f.marque.trim(),
       modele: f.modele.trim(),
       annee: +f.annee,
@@ -49,62 +52,99 @@ export default function VehiculeForm({ vehicule, onClose, onSaved }) {
       const r = edition ? await api.modifier(vehicule.id, data) : await api.creer(data)
       onSaved(r)
     } catch (x) {
-      // Erreur du backend : sous le champ si elle parle de l'immatriculation, sinon en haut
       setErr(/immatriculation/i.test(x.message) ? { immatriculation: x.message } : { global: x.message })
       setEnCours(false)
     }
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal
+      onClose={enCours ? () => {} : onClose}
+      title={edition ? `Modifier le véhicule ${vehicule.immatriculation}` : 'Ajouter un véhicule'}
+    >
       <form onSubmit={envoyer} noValidate>
-        <h2 className="text-2xl font-bold">
-          {edition ? `Modifier le véhicule ${vehicule.immatriculation}` : 'Ajouter un véhicule'}
-        </h2>
-        <p className="mb-5 text-sm text-slate-500">
-          {edition ? 'Mettez à jour les informations du véhicule' : "Les champs marqués d'une étoile sont obligatoires"}
+        <p className="mb-5 -mt-2 text-sm text-[#5d6b7e]">
+          {edition ? 'Mettez à jour les informations du véhicule.' : "Les champs marqués d'une étoile (*) sont obligatoires."}
         </p>
         {err.global && <Alerte>{err.global}</Alerte>}
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Immatriculation" required error={err.immatriculation}>
-            <input className={inp(err.immatriculation)} value={f.immatriculation} onChange={set('immatriculation')} />
+            <input
+              className={`${inp(err.immatriculation)} uppercase`}
+              placeholder="Ex. 12345-A-1"
+              value={f.immatriculation}
+              onChange={set('immatriculation')}
+              aria-invalid={Boolean(err.immatriculation)}
+              autoFocus
+            />
           </Field>
           <Field label="Marque" required error={err.marque}>
-            <input className={inp(err.marque)} value={f.marque} onChange={set('marque')} />
+            <input
+              className={inp(err.marque)}
+              placeholder="Ex. Renault"
+              value={f.marque}
+              onChange={set('marque')}
+              aria-invalid={Boolean(err.marque)}
+            />
           </Field>
           <Field label="Modèle" required error={err.modele}>
-            <input className={inp(err.modele)} value={f.modele} onChange={set('modele')} />
+            <input
+              className={inp(err.modele)}
+              placeholder="Ex. Kangoo"
+              value={f.modele}
+              onChange={set('modele')}
+              aria-invalid={Boolean(err.modele)}
+            />
           </Field>
           <Field label="Année" required error={err.annee} hint={`Entre 1950 et ${ANNEE_MAX}`}>
-            <input type="number" className={inp(err.annee)} value={f.annee} onChange={set('annee')} />
+            <input
+              type="number"
+              min="1950"
+              max={ANNEE_MAX}
+              className={`${inp(err.annee)} tabular-nums`}
+              value={f.annee}
+              onChange={set('annee')}
+              aria-invalid={Boolean(err.annee)}
+            />
           </Field>
-          <Field label="Kilométrage" error={err.kilometrage}
-            hint={edition ? `Le kilométrage ne peut pas diminuer (actuel : ${km(vehicule.kilometrage)})` : undefined}>
-            <input type="number" className={inp(err.kilometrage)} value={f.kilometrage} onChange={set('kilometrage')} />
+          <Field
+            label="Kilométrage"
+            error={err.kilometrage}
+            hint={edition ? `Minimum actuel : ${km(vehicule.kilometrage)}` : undefined}
+          >
+            <input
+              type="number"
+              min={edition ? vehicule.kilometrage : 0}
+              className={`${inp(err.kilometrage)} tabular-nums`}
+              value={f.kilometrage}
+              onChange={set('kilometrage')}
+              aria-invalid={Boolean(err.kilometrage)}
+            />
           </Field>
           <Field label="Type de carburant" required>
             <select className={inp()} value={f.typeCarburant} onChange={set('typeCarburant')}>
-              {CARBURANTS.map((c) => <option key={c}>{c}</option>)}
+              {CARBURANTS.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
         </div>
 
         {edition ? (
-          <p className="mt-5 flex items-center gap-3 text-sm">
-            <b>Statut</b> <Badge statut={vehicule.statut} />
-            <span className="text-slate-500">Le statut se modifie depuis la fiche du véhicule</span>
-          </p>
+          <div className="mt-5 flex flex-wrap items-center gap-3 rounded-lg bg-[#f7f9fb] border border-[#d9dfe7] px-3.5 py-2.5 text-sm">
+            <strong className="text-ink">Statut actuel :</strong>
+            <Badge statut={vehicule.statut} />
+            <span className="text-xs text-[#5d6b7e]">Le statut se modifie depuis la fiche du véhicule.</span>
+          </div>
         ) : (
-          <p className="mt-5 rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
-            Le statut sera <b>DISPONIBLE</b> à la création.
+          <p className="mt-5 rounded-lg bg-[#dcedf3]/60 border border-[#b9d9e4] p-3 text-sm text-[#095a72]">
+            Le véhicule sera créé avec le statut <strong>Disponible</strong>.
           </p>
         )}
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button type="button" className={BTN.ghost} onClick={onClose}>Annuler</button>
-          <button className={BTN.primary} disabled={enCours}>
-            {edition ? 'Enregistrer les modifications' : 'Enregistrer'}
+        <div className="mt-6 flex flex-col-reverse sm:flex-row justify-end gap-2.5 pt-4 border-t border-[#d9dfe7]">
+          <button type="button" className={BTN.ghost} onClick={onClose} disabled={enCours}>Annuler</button>
+          <button type="submit" className={BTN.primary} disabled={enCours}>
+            {enCours ? 'Enregistrement…' : edition ? 'Enregistrer les modifications' : 'Ajouter le véhicule'}
           </button>
         </div>
       </form>

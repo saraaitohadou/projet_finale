@@ -1,0 +1,9 @@
+$kind: http-request
+name: "Echec inter-service : token de service absent"
+description: "401 : la cle de service seule ne suffit pas sur les routes /api d Entretien (avant correction du client Chauffeur)."
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 5000

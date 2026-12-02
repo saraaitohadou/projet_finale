@@ -1,0 +1,14 @@
+$kind: http-request
+description: 'Public. 200 = {"access_token": "...", ...}. Stocke le token dans la variable token. Le compte fati existe ; mot de passe non connu de l audit : utiliser un compte valide ou un JWT signe (voir rapport).'
+url: ""
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"username":"fati","password":"<mot de passe du gestionnaire>"}'
+scripts:
+  - type: afterResponse
+    code: if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().access_token); }
+    language: text/javascript
+order: 1000

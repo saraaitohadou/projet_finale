@@ -1,0 +1,5 @@
+$kind: http-request
+description: Public. 200 = {"status":"ok","service":"entretien"}.
+url: ""
+method: GET
+order: 4000

@@ -1,0 +1,12 @@
+$kind: http-request
+description: 201 = vehicule cree. 422 si payload invalide.
+url: ""
+method: POST
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"immatriculation":"AA-123-BB","marque":"Renault","modele":"Clio","annee":2022,"kilometrage":12000,"typeCarburant":"Essence","statut":"DISPONIBLE"}'
+order: 7000

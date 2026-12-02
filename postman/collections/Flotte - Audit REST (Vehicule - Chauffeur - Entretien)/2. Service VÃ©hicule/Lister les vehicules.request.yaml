@@ -1,0 +1,8 @@
+$kind: http-request
+description: X-API-Key ou Bearer admin. 200 = liste (tableau ou {"data":[...]}).
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 1000

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Memes jetons que les autres modules (voir src/tokens.css). */
+/* Mêmes jetons que les autres modules (voir src/tokens.css). */
 @theme {
   --color-brand: #0b6e8a;
   --color-brand-dark: #095a72;
@@ -11,7 +11,27 @@
   --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
 }
 
-body {
-  background: #eceff3;
-  color: #15233a;
+@layer base {
+  body {
+    background: #eceff3;
+    color: #15233a;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid #5aa9c2;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

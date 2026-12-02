@@ -1,0 +1,12 @@
+$kind: http-request
+description: 200 = EN_COURS. Le vehicule passe EN_MAINTENANCE via PATCH HTTP (outbox). 409 si vehicule non DISPONIBLE.
+url: ""
+method: PATCH
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 6000

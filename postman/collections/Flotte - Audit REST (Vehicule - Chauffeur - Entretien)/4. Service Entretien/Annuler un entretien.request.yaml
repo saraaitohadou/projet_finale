@@ -1,0 +1,12 @@
+$kind: http-request
+description: 200 = ANNULE + alerte PLANIFIE resolue. Si EN_COURS, le vehicule repasse DISPONIBLE.
+url: ""
+method: PATCH
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+order: 8000

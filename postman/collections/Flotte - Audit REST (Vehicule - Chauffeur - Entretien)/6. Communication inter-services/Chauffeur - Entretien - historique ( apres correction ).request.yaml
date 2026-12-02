@@ -1,0 +1,9 @@
+$kind: http-request
+name: "Chauffeur -> Entretien : historique ( apres correction )"
+description: "Le service Chauffeur emet un JWT de service (auth.issue_token, role ADMINISTRATEUR, TTL 300s) et appelle /api/vehicules/{id}/entretiens. 200. Avant correction : 404 (chemin sans /api) puis 401 (cle seule)."
+url: ""
+method: GET
+headers:
+  Authorization: Bearer {{token_service_chauffeur}}
+  Accept: application/json
+order: 3000

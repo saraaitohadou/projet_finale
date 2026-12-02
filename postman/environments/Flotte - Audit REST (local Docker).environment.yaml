@@ -1,0 +1,32 @@
+name: Flotte - Audit REST (local Docker)
+values:
+  - key: base_url_vehicule
+    value: 'http://127.0.0.1:8001'
+  - key: base_url_chauffeur
+    value: 'http://127.0.0.1:8002'
+  - key: base_url_entretien
+    value: 'http://127.0.0.1:8004'
+  - key: token
+    value: ''
+  - key: vehicule_id
+    value: '1'
+  - key: chauffeur_id
+    value: '1'
+  - key: entretien_id
+    value: '19'
+  - key: service_api_key
+    value: ''
+  - key: admin_username
+    value: ''
+  - key: admin_password
+    value: ''
+  - key: chauffeur_cin
+    value: ''
+  - key: chauffeur_permis
+    value: ''
+  - key: chauffeur_admin_token
+    value: ''
+  - key: chauffeur_token
+    value: ''
+  - key: token_service_chauffeur
+    value: ''

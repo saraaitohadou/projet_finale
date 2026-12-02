@@ -1,0 +1,12 @@
+$kind: http-request
+description: 201 = entretien PLANIFIE. Verifie le vehicule via HTTP (statut + kilometrage).
+url: ""
+method: POST
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"vehicule_id":{{vehicule_id}},"type":"PREVENTIF","categorie":"VIDANGE","description":"Test REST","date_entretien":"2026-11-23","kilometrage":45300,"cout":100}'
+order: 3000

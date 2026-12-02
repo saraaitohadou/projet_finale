@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { api } from "../api.js";
 import { clearToken, getToken, setToken, userFromToken } from "../auth.js";
 
-const UNIFIED_LOGIN_URL = import.meta.env.VITE_UNIFIED_LOGIN_URL ?? "http://localhost:5174/connexion";
+const host = typeof window !== "undefined" ? window.location.hostname : "localhost";
+const UNIFIED_LOGIN_URL = import.meta.env.VITE_UNIFIED_LOGIN_URL || `http://${host}:5174/connexion`;
 
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);

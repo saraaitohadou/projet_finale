@@ -22,10 +22,13 @@ export default function DeclarerPanne() {
   const [chargementVehicules, setChargementVehicules] = useState(!estChauffeur);
   const [chargementChauffeurs, setChargementChauffeurs] = useState(!estChauffeur);
   const [tentative, setTentative] = useState(0);
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  // Listes reservees a l'admin et au gestionnaire (le chauffeur recevrait un 403).
-  // Chaque echec est affiche : plus de catch silencieux.
+  const set = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErrors((er) => ({ ...er, [k]: undefined }));
+    if (globalError) setGlobalError("");
+  };
+
   useEffect(() => {
     if (estChauffeur) {
       setChargementVehicules(false);
@@ -40,7 +43,7 @@ export default function DeclarerPanne() {
 
     api.vehicules()
       .then((r) => { if (actif) setVehicules(r.data ?? []); })
-      .catch((e) => { if (actif) { setVehicules([]); setErreurVehicules(messageErreur(e, "charger les vehicules")); } })
+      .catch((e) => { if (actif) { setVehicules([]); setErreurVehicules(messageErreur(e, "charger les véhicules")); } })
       .finally(() => { if (actif) setChargementVehicules(false); });
 
     api.chauffeurs()
@@ -62,14 +65,13 @@ export default function DeclarerPanne() {
       return;
     }
     const e = {};
-    if (!form.vehicule_id) e.vehicule_id = "Vehicule obligatoire.";
+    if (!form.vehicule_id) e.vehicule_id = "Véhicule obligatoire.";
     if (!estChauffeur && !form.chauffeur_id) e.chauffeur_id = "Chauffeur obligatoire.";
     if (!form.description.trim()) e.description = "Description obligatoire.";
-    if (form.kilometrage === "" || Number(form.kilometrage) < 0) e.kilometrage = "Kilometrage obligatoire (>= 0).";
+    if (form.kilometrage === "" || Number(form.kilometrage) < 0) e.kilometrage = "Kilométrage obligatoire (≥ 0).";
     setErrors(e);
     if (Object.keys(e).length) return;
 
-    // Le chauffeur est identifie par son JWT : aucun chauffeur_id n'est envoye.
     const corps = {
       vehicule_id: Number(form.vehicule_id),
       categorie: form.categorie,
@@ -81,31 +83,31 @@ export default function DeclarerPanne() {
     setSaving(true);
     try {
       await api.declarer(corps);
-      toast("Panne declaree.");
+      toast("Panne déclarée avec succès.");
       navigate(estChauffeur ? "/pannes/mes-declarations" : "/entretien/declarations");
     } catch (err) {
       if (err.fields) setErrors(err.fields);
-      setGlobalError(messageErreur(err, "declarer la panne"));
+      setGlobalError(messageErreur(err, "déclarer la panne"));
     } finally {
       setSaving(false);
     }
   };
 
   const champ = (nom, label, input) => (
-    <label className="field">
+    <label className={`field ${errors[nom] ? "field-error" : ""}`}>
       <span>{label}</span>
       {input}
-      {errors[nom] && <span className="error small">{errors[nom]}</span>}
+      {errors[nom] && <small className="error">{errors[nom]}</small>}
     </label>
   );
 
   const libelleVehicule = chargementVehicules
-    ? "Chargement des vehicules..."
+    ? "Chargement des véhicules..."
     : erreurVehicules
-      ? "Vehicules indisponibles"
+      ? "Véhicules indisponibles"
       : vehicules.length
-        ? "-- Choisir un vehicule --"
-        : "Aucun vehicule disponible";
+        ? "-- Choisir un véhicule --"
+        : "Aucun véhicule disponible";
 
   const libelleChauffeur = chargementChauffeurs
     ? "Chargement des chauffeurs..."
@@ -116,9 +118,9 @@ export default function DeclarerPanne() {
         : "Aucun chauffeur disponible";
 
   const champVehicule = estChauffeur
-    ? champ("vehicule_id", "Vehicule (id)", <input type="number" min="1" value={form.vehicule_id} onChange={(e) => set("vehicule_id", e.target.value)} />)
-    : champ("vehicule_id", "Vehicule", (
-      <select value={form.vehicule_id} onChange={(e) => set("vehicule_id", e.target.value)} disabled={chargementVehicules || Boolean(erreurVehicules)}>
+    ? champ("vehicule_id", "Véhicule (ID) *", <input type="number" min="1" placeholder="Ex. 1" value={form.vehicule_id} onChange={(e) => set("vehicule_id", e.target.value)} aria-invalid={Boolean(errors.vehicule_id)} />)
+    : champ("vehicule_id", "Véhicule *", (
+      <select value={form.vehicule_id} onChange={(e) => set("vehicule_id", e.target.value)} disabled={chargementVehicules || Boolean(erreurVehicules)} aria-invalid={Boolean(errors.vehicule_id)}>
         <option value="">{libelleVehicule}</option>
         {vehicules.map((v) => (
           <option key={v.id} value={v.id}>
@@ -129,9 +131,9 @@ export default function DeclarerPanne() {
     ));
 
   const champChauffeur = estChauffeur
-    ? champ("chauffeur_id", "Chauffeur (id)", <input type="number" value={form.chauffeur_id} disabled />)
-    : champ("chauffeur_id", "Chauffeur", (
-      <select value={form.chauffeur_id} onChange={(e) => set("chauffeur_id", e.target.value)} disabled={chargementChauffeurs || Boolean(erreurChauffeurs)}>
+    ? champ("chauffeur_id", "Chauffeur (ID)", <input type="number" value={form.chauffeur_id} disabled />)
+    : champ("chauffeur_id", "Chauffeur *", (
+      <select value={form.chauffeur_id} onChange={(e) => set("chauffeur_id", e.target.value)} disabled={chargementChauffeurs || Boolean(erreurChauffeurs)} aria-invalid={Boolean(errors.chauffeur_id)}>
         <option value="">{libelleChauffeur}</option>
         {chauffeurs.map((c) => (
           <option key={c.id_chauffeur ?? c.id} value={c.id_chauffeur ?? c.id}>
@@ -143,35 +145,54 @@ export default function DeclarerPanne() {
 
   return (
     <>
-      <div className="page-head"><h1>Declarer une panne</h1></div>
+      <div className="page-head">
+        <div>
+          <h1>Déclarer une panne</h1>
+          <p className="muted">Signalez un incident mécanique ou une anomalie sur un véhicule.</p>
+        </div>
+      </div>
+
       {erreurVehicules && !estChauffeur && (
         <p className="alert alert-bad" role="alert" data-testid="vehicules-error">
           {erreurVehicules}{" "}
-          <button type="button" className="btn btn-sm" onClick={() => setTentative((n) => n + 1)}>Reessayer</button>
+          <button type="button" className="btn btn-sm" onClick={() => setTentative((n) => n + 1)}>Réessayer</button>
         </p>
       )}
       {erreurChauffeurs && !estChauffeur && (
         <p className="alert alert-bad" role="alert" data-testid="chauffeurs-error">
           {erreurChauffeurs}{" "}
-          <button type="button" className="btn btn-sm" onClick={() => setTentative((n) => n + 1)}>Reessayer</button>
+          <button type="button" className="btn btn-sm" onClick={() => setTentative((n) => n + 1)}>Réessayer</button>
         </p>
       )}
       {globalError && <p className="alert alert-bad" role="alert">{globalError}</p>}
-      <form className="panel" onSubmit={envoyer} noValidate>
+
+      <form className="panel form" onSubmit={envoyer} noValidate>
         <fieldset disabled={!pretAAjouter || saving} style={{ border: 0, padding: 0, margin: 0 }}>
           <div className="grid-2">
             {champVehicule}
             {champChauffeur}
-            {champ("categorie", "Categorie", (
+            {champ("categorie", "Catégorie *", (
               <select value={form.categorie} onChange={(e) => set("categorie", e.target.value)}>
-                <option value="PANNE">PANNE</option>
-                <option value="REPARATION">REPARATION</option>
+                <option value="PANNE">Panne</option>
+                <option value="REPARATION">Réparation</option>
               </select>
             ))}
-            {champ("kilometrage", "Kilometrage actuel", <input type="number" min="0" value={form.kilometrage} onChange={(e) => set("kilometrage", e.target.value)} />)}
+            {champ("kilometrage", "Kilométrage actuel *", <input type="number" min="0" placeholder="Ex. 45200" value={form.kilometrage} onChange={(e) => set("kilometrage", e.target.value)} aria-invalid={Boolean(errors.kilometrage)} />)}
           </div>
-          {champ("description", "Description de la panne", <textarea rows="3" value={form.description} onChange={(e) => set("description", e.target.value)} />)}
-          <button className="btn btn-primary" disabled={!pretAAjouter || saving}>{saving ? "Envoi..." : "Declarer"}</button>
+          {champ("description", "Description de la panne *", (
+            <textarea
+              rows="3"
+              placeholder="Décrivez les symptômes constatés…"
+              value={form.description}
+              onChange={(e) => set("description", e.target.value)}
+              aria-invalid={Boolean(errors.description)}
+            />
+          ))}
+          <div className="form-actions">
+            <button type="submit" className="btn btn-primary" disabled={!pretAAjouter || saving}>
+              {saving ? "Envoi en cours..." : "Déclarer la panne"}
+            </button>
+          </div>
         </fieldset>
       </form>
     </>

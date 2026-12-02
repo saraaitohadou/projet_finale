@@ -1,0 +1,12 @@
+$kind: http-request
+description: 200 = entretien modifie. 409 si TERMINE/ANNULE/archive.
+url: ""
+method: PUT
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"description":"Modifie via REST","date_entretien":"2026-11-23"}'
+order: 5000

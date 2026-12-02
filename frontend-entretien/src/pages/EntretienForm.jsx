@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api, messageErreur } from "../api.js";
 import { useToast } from "../components/Toast.jsx";
-import { CATEGORIES, TYPES } from "../utils.js";
+import { CATEGORIES, TYPES, formatCategorie } from "../utils.js";
 
 const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const VIDE = { vehicule_id: "", type: "PREVENTIF", categorie: "VIDANGE", description: "", date_entretien: "", kilometrage: "", cout: "" };
@@ -14,7 +14,6 @@ export default function EntretienForm() {
   const navigate = useNavigate();
   const toast = useToast();
 
-  // Arrivee depuis la liste des vehicules : /entretien/nouveau?vehicule_id=..&source=vehicules
   const vehiculePreselectionne = !edition ? String(params.get("vehicule_id") ?? "") : "";
   const depuisVehicules = !edition && params.get("source") === "vehicules";
 
@@ -31,7 +30,6 @@ export default function EntretienForm() {
   const [vehiculesError, setVehiculesError] = useState("");
   const [tentativeVehicules, setTentativeVehicules] = useState(0);
 
-  // Chargement explicite : aucune erreur n'est avalee, l'utilisateur peut reessayer.
   useEffect(() => {
     let actif = true;
     setVehiculesLoading(true);
@@ -41,20 +39,18 @@ export default function EntretienForm() {
       .catch((e) => {
         if (!actif) return;
         setVehicules([]);
-        setVehiculesError(messageErreur(e, "charger les vehicules"));
+        setVehiculesError(messageErreur(e, "charger les véhicules"));
       })
       .finally(() => { if (actif) setVehiculesLoading(false); });
     return () => { actif = false; };
   }, [tentativeVehicules]);
 
-  // Suit un changement de query param sans remonter le composant.
   useEffect(() => {
     if (edition) return;
     setForm((f) => ({ ...f, vehicule_id: vehiculePreselectionne }));
     setKmManuel(false);
   }, [vehiculePreselectionne, edition]);
 
-  // Le kilometrage saisi ne peut pas etre inferieur au compteur du vehicule : on le pre-remplit.
   useEffect(() => {
     if (edition || kmManuel || !form.vehicule_id || vehiculesLoading) return;
     const v = vehicules.find((x) => String(x.id) === String(form.vehicule_id));
@@ -85,28 +81,32 @@ export default function EntretienForm() {
   const modifiable = !edition || (!archive && ["PLANIFIE", "EN_COURS"].includes(statut));
   const pretAAjouter = modifiable && !vehiculesLoading && !vehiculesError;
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    setErrors((er) => ({ ...er, [k]: undefined }));
+    if (globalError) setGlobalError("");
+  };
   const changerType = (t) => setForm((f) => ({ ...f, type: t, categorie: CATEGORIES[t][0] }));
 
-  // Changer de vehicule realigne le compteur : sinon le backend refuserait un km trop bas.
-  const changerVehicule = (id) => {
-    const v = vehicules.find((x) => String(x.id) === String(id));
+  const changerVehicule = (val) => {
+    const v = vehicules.find((x) => String(x.id) === String(val));
     setKmManuel(false);
     setForm((f) => ({
       ...f,
-      vehicule_id: id,
+      vehicule_id: val,
       kilometrage: v?.kilometrage == null ? "" : String(v.kilometrage),
     }));
+    setErrors((er) => ({ ...er, vehicule_id: undefined }));
   };
 
   const valider = () => {
     const e = {};
-    if (!form.vehicule_id) e.vehicule_id = "Vehicule obligatoire.";
+    if (!form.vehicule_id) e.vehicule_id = "Véhicule obligatoire.";
     if (!form.description.trim()) e.description = "Description obligatoire.";
     if (!form.date_entretien) e.date_entretien = "Date obligatoire.";
-    else if (!edition && form.date_entretien < aujourdhui()) e.date_entretien = "La date ne peut pas etre dans le passe.";
-    if (form.kilometrage === "" || Number(form.kilometrage) < 0) e.kilometrage = "Kilometrage obligatoire (>= 0).";
-    if (form.cout === "" || Number(form.cout) < 0) e.cout = "Cout obligatoire (>= 0).";
+    else if (!edition && form.date_entretien < aujourdhui()) e.date_entretien = "La date ne peut pas être dans le passé.";
+    if (form.kilometrage === "" || Number(form.kilometrage) < 0) e.kilometrage = "Kilométrage obligatoire (≥ 0).";
+    if (form.cout === "" || Number(form.cout) < 0) e.cout = "Coût obligatoire (≥ 0).";
     return e;
   };
 
@@ -114,7 +114,7 @@ export default function EntretienForm() {
     ev.preventDefault();
     setGlobalError("");
     if (vehiculesError || vehiculesLoading) {
-      setGlobalError(vehiculesError || "Veuillez attendre le chargement des vehicules.");
+      setGlobalError(vehiculesError || "Veuillez attendre le chargement des véhicules.");
       return;
     }
     const e = valider();
@@ -130,7 +130,7 @@ export default function EntretienForm() {
     setSaving(true);
     try {
       const res = edition ? await api.update(id, body) : await api.create(body);
-      toast(edition ? "Entretien modifie." : "Entretien cree.");
+      toast(edition ? "Entretien modifié." : "Entretien créé.");
       navigate(`/entretien/${res.data.id}`);
     } catch (err) {
       if (err.fields) setErrors(err.fields);
@@ -140,53 +140,66 @@ export default function EntretienForm() {
     }
   };
 
-  if (loading) return <p className="muted">Chargement...</p>;
+  if (loading) {
+    return (
+      <div className="panel form skeleton-stack" aria-busy="true" aria-label="Chargement du formulaire">
+        <div className="skeleton-line" />
+        <div className="skeleton-line" />
+        <div className="skeleton-line" />
+      </div>
+    );
+  }
 
   const champ = (nom, label, input) => (
-    <label className="field">
+    <label className={`field ${errors[nom] ? "field-error" : ""}`}>
       <span>{label}</span>
       {input}
-      {errors[nom] && <span className="error small">{errors[nom]}</span>}
+      {errors[nom] && <small className="error">{errors[nom]}</small>}
     </label>
   );
 
   const libelleVehicule = vehiculesLoading
-    ? "Chargement des vehicules..."
+    ? "Chargement des véhicules..."
     : vehiculesError
-      ? "Vehicules indisponibles"
+      ? "Véhicules indisponibles"
       : vehicules.length
-        ? "-- Choisir un vehicule --"
-        : "Aucun vehicule disponible";
+        ? "-- Choisir un véhicule --"
+        : "Aucun véhicule disponible";
 
   return (
     <>
       <div className="page-head">
         <div>
-          <Link className="back" to={edition ? `/entretien/${id}` : depuisVehicules ? "/entretien/vehicules" : "/entretien/liste"}>&larr; Retour</Link>
+          <Link className="back" to={edition ? `/entretien/${id}` : depuisVehicules ? "/entretien/vehicules" : "/entretien/liste"}>← Retour</Link>
           <h1>{edition ? `Modifier l'entretien #${id}` : "Nouvel entretien"}</h1>
         </div>
       </div>
 
       {!modifiable && (
         <p className="alert alert-bad" role="alert">
-          Cet entretien ne peut plus etre modifie (statut {statut}{archive ? ", archive" : ""}).
+          Cet entretien ne peut plus être modifié (statut {statut}{archive ? ", archivé" : ""}).
         </p>
       )}
       {vehiculesError && (
         <p className="alert alert-bad" role="alert" data-testid="vehicules-error">
           {vehiculesError}{" "}
           <button type="button" className="btn btn-sm" onClick={() => setTentativeVehicules((n) => n + 1)}>
-            Reessayer
+            Réessayer
           </button>
         </p>
       )}
       {globalError && <p className="alert alert-bad" role="alert">{globalError}</p>}
 
-      <form className="panel" onSubmit={envoyer} noValidate>
+      <form className="panel form" onSubmit={envoyer} noValidate>
         <fieldset disabled={!pretAAjouter || saving} style={{ border: 0, padding: 0, margin: 0 }}>
           <div className="grid-2">
-            {champ("vehicule_id", "Vehicule",
-              <select value={form.vehicule_id} onChange={(e) => changerVehicule(e.target.value)} disabled={edition || vehiculesLoading || Boolean(vehiculesError)}>
+            {champ("vehicule_id", "Véhicule *",
+              <select
+                value={form.vehicule_id}
+                onChange={(e) => changerVehicule(e.target.value)}
+                disabled={edition || vehiculesLoading || Boolean(vehiculesError)}
+                aria-invalid={Boolean(errors.vehicule_id)}
+              >
                 <option value="">{libelleVehicule}</option>
                 {vehicules.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -194,29 +207,54 @@ export default function EntretienForm() {
                   </option>
                 ))}
               </select>)}
-            {champ("type", "Type",
+            {champ("type", "Type *",
               <select value={form.type} onChange={(e) => changerType(e.target.value)}>
                 {Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
               </select>)}
-            {champ("categorie", "Categorie",
+            {champ("categorie", "Catégorie *",
               <select value={form.categorie} onChange={(e) => set("categorie", e.target.value)}>
-                {CATEGORIES[form.type].map((c) => <option key={c} value={c}>{c}</option>)}
+                {CATEGORIES[form.type].map((c) => <option key={c} value={c}>{formatCategorie(c)}</option>)}
               </select>)}
-            {champ("date_entretien", "Date",
-              <input type="date" min={edition ? undefined : aujourdhui()} value={form.date_entretien} onChange={(e) => set("date_entretien", e.target.value)} />)}
-            {champ("kilometrage", "Kilometrage",
-              <input type="number" min="0" value={form.kilometrage} onChange={(e) => { setKmManuel(true); set("kilometrage", e.target.value); }} />)}
-            {champ("cout", "Cout (MAD)",
-              <input type="number" min="0" step="0.01" value={form.cout} onChange={(e) => set("cout", e.target.value)} />)}
+            {champ("date_entretien", "Date prévue *",
+              <input
+                type="date"
+                min={edition ? undefined : aujourdhui()}
+                value={form.date_entretien}
+                onChange={(e) => set("date_entretien", e.target.value)}
+                aria-invalid={Boolean(errors.date_entretien)}
+              />)}
+            {champ("kilometrage", "Kilométrage *",
+              <input
+                type="number"
+                min="0"
+                value={form.kilometrage}
+                onChange={(e) => { setKmManuel(true); set("kilometrage", e.target.value); }}
+                aria-invalid={Boolean(errors.kilometrage)}
+              />)}
+            {champ("cout", "Coût estimé (MAD) *",
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={form.cout}
+                onChange={(e) => set("cout", e.target.value)}
+                aria-invalid={Boolean(errors.cout)}
+              />)}
           </div>
-          {champ("description", "Description",
-            <textarea rows="3" value={form.description} onChange={(e) => set("description", e.target.value)} />)}
+          {champ("description", "Description *",
+            <textarea
+              rows="3"
+              placeholder="Décrivez les opérations d'entretien prévues…"
+              value={form.description}
+              onChange={(e) => set("description", e.target.value)}
+              aria-invalid={Boolean(errors.description)}
+            />)}
 
-          <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
-            <button className="btn btn-primary" disabled={!pretAAjouter || saving}>
-              {saving ? "Enregistrement..." : edition ? "Enregistrer" : "Creer l'entretien"}
-            </button>
+          <div className="form-actions">
             <Link className="btn" to={edition ? `/entretien/${id}` : depuisVehicules ? "/entretien/vehicules" : "/entretien/liste"}>Annuler</Link>
+            <button type="submit" className="btn btn-primary" disabled={!pretAAjouter || saving}>
+              {saving ? "Enregistrement..." : edition ? "Enregistrer les modifications" : "Créer l'entretien"}
+            </button>
           </div>
         </fieldset>
       </form>

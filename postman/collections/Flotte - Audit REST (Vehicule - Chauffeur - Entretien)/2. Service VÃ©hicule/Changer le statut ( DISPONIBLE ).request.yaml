@@ -1,0 +1,12 @@
+$kind: http-request
+description: 200 = statut mis a jour.
+url: ""
+method: PATCH
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"statut":"DISPONIBLE"}'
+order: 5000

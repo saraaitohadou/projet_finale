@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CircleDollarSign, Droplets, Gauge } from "lucide-react";
 import KpiCard from "../components/KpiCard";
 import FuelCostChart from "../components/FuelCostChart";
@@ -7,24 +7,29 @@ import FillUpsTable from "../components/FillUpsTable";
 import { getDashboardData } from "../services/api";
 import { formatMontant, formatNombre } from "../utils/formatters";
 
-const MOCK_FILLS = [
-  { id: 1, date_plein: "2026-11-13", vehicule_id: 1, chauffeur_id: 1, type_carburant: "essence", quantite_litres: 20, prix_litre: 300, montant_total: 6000, kilometrage: 20, consommation_l_100km: null, anomalie: false },
-];
-
 export default function Dashboard() {
-  const [fills, setFills] = useState(MOCK_FILLS);
+  const [fills, setFills] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
+  const loadDashboard = useCallback(() => {
+    setLoading(true);
+    setError("");
     getDashboardData()
       .then((data) => {
-        setFills(data.pleins);
-        setAlerts(data.alertes);
+        setFills(data.pleins ?? []);
+        setAlerts(data.alertes ?? []);
       })
-      .catch(() => {})
+      .catch((err) => {
+        setError(err.message || "Impossible de charger les données du tableau de bord.");
+      })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(() => {
+    loadDashboard();
+  }, [loadDashboard]);
 
   const now = new Date();
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -48,11 +53,27 @@ export default function Dashboard() {
 
   return (
     <main className="page-content" aria-busy={loading}>
-      <section className="kpi-grid" aria-label="Indicateurs du mois">
-        <KpiCard label="Coût du mois" value={formatMontant(monthlyCost)} icon={CircleDollarSign} />
-        <KpiCard label="Litres du mois" value={formatNombre(monthlyLitres, 1)} unit="L" icon={Droplets} />
-        <KpiCard label="Consommation moyenne" value={averageConsumption == null ? "—" : `${formatNombre(averageConsumption, 1)} L/100 km`} icon={Gauge} />
-      </section>
+      {error && (
+        <div className="error-banner" role="alert" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
+          <span>{error}</span>
+          <button type="button" className="secondary-button" onClick={loadDashboard}>Réessayer</button>
+        </div>
+      )}
+
+      {loading ? (
+        <section className="kpi-grid" aria-label="Chargement des indicateurs">
+          <div className="kpi-skeleton" />
+          <div className="kpi-skeleton" />
+          <div className="kpi-skeleton" />
+        </section>
+      ) : (
+        <section className="kpi-grid" aria-label="Indicateurs du mois">
+          <KpiCard label="Coût du mois" value={formatMontant(monthlyCost)} icon={CircleDollarSign} />
+          <KpiCard label="Litres du mois" value={formatNombre(monthlyLitres, 1)} unit="L" icon={Droplets} />
+          <KpiCard label="Consommation moyenne" value={averageConsumption == null ? "—" : `${formatNombre(averageConsumption, 1)} L/100 km`} icon={Gauge} />
+        </section>
+      )}
+
       <section className="dashboard-grid">
         <FuelCostChart data={chartData} />
         <AlertsPanel alerts={alerts} />

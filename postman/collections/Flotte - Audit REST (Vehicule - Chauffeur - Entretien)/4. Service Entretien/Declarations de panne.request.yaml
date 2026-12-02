@@ -1,0 +1,8 @@
+$kind: http-request
+description: 200 = liste des declarations visibles pour le role du token.
+url: ""
+method: GET
+headers:
+  Authorization: Bearer {{token}}
+  Accept: application/json
+order: 14000

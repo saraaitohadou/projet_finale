@@ -1,0 +1,7 @@
+$kind: http-request
+description: Bearer admin ou X-API-Key. 200 = username/role.
+url: ""
+method: GET
+headers:
+  Authorization: Bearer {{chauffeur_admin_token}}
+order: 5000

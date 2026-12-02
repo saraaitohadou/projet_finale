@@ -1,0 +1,9 @@
+$kind: http-request
+name: "Entretien -> Vehicule : lecture via clÃ© de service"
+description: Reproduit exactement VehiculeClient::find(). X-API-Key = SERVICE_API_KEY. 200 / 404 / 503.
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 1000

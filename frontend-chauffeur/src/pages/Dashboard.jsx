@@ -15,8 +15,26 @@ export default function Dashboard() {
       .catch((e) => setError(e.message));
   }, []);
 
-  if (error) return <p className="alert alert-bad">{error}</p>;
-  if (!chauffeurs) return <p className="muted">Chargement du tableau de bord...</p>;
+  if (error) return <p className="alert alert-bad" role="alert">{error}</p>;
+  if (!chauffeurs) {
+    return (
+      <div className="skeleton-stack" aria-busy="true" aria-label="Chargement du tableau de bord">
+        <div className="kpis">
+          <div className="skeleton-kpi" />
+          <div className="skeleton-kpi" />
+          <div className="skeleton-kpi" />
+          <div className="skeleton-kpi" />
+        </div>
+        <div className="panel">
+          <div className="skeleton-stack">
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+            <div className="skeleton-line" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const compte = (s) => chauffeurs.filter((c) => c.statut === s).length;
   const total = chauffeurs.length;
@@ -28,19 +46,28 @@ export default function Dashboard() {
       <header className="page-head">
         <div>
           <h1>Tableau de bord</h1>
-          <p className="muted">Vue d'ensemble de vos chauffeurs actifs.</p>
+          <p className="muted">Vue d&apos;ensemble de vos chauffeurs actifs.</p>
         </div>
-        <Link className="btn btn-primary" to="/chauffeurs/nouveau">Ajouter un chauffeur</Link>
+        <Link className="btn btn-primary" to="/chauffeurs/nouveau">+ Ajouter un chauffeur</Link>
       </header>
 
-      <section className="kpis">
-        <div className="kpi"><span className="kpi-value">{total}</span><span>Chauffeurs actifs</span></div>
-        <div className="kpi"><span className="kpi-value">{compte("DISPONIBLE")}</span><span>Disponibles</span></div>
-        <div className="kpi"><span className="kpi-value">{compte("EN_MISSION")}</span><span>En mission</span></div>
-        <div className={`kpi ${permis.length ? "kpi-alert" : ""}`}>
+      <section className="kpis" aria-label="Indicateurs clés">
+        <Link to="/chauffeurs" className="kpi">
+          <span className="kpi-value">{total}</span>
+          <span>Chauffeurs actifs</span>
+        </Link>
+        <Link to="/chauffeurs?statut=DISPONIBLE" className="kpi">
+          <span className="kpi-value">{compte("DISPONIBLE")}</span>
+          <span>Disponibles</span>
+        </Link>
+        <Link to="/chauffeurs?statut=EN_MISSION" className="kpi">
+          <span className="kpi-value">{compte("EN_MISSION")}</span>
+          <span>En mission</span>
+        </Link>
+        <Link to="/chauffeurs" className={`kpi ${permis.length ? "kpi-alert" : ""}`}>
           <span className="kpi-value">{permis.length}</span>
           <span>Permis à renouveler{expires ? ` (${expires} expiré${expires > 1 ? "s" : ""})` : ""}</span>
-        </div>
+        </Link>
       </section>
 
       <div className="grid-2">
@@ -59,7 +86,7 @@ export default function Dashboard() {
         </section>
 
         <section className="panel">
-          <h2>Permis expirés ou proches de l'échéance</h2>
+          <h2>Permis expirés ou proches de l&apos;échéance</h2>
           {permis.length === 0 ? (
             <p className="muted">Aucun permis à renouveler dans les 30 prochains jours.</p>
           ) : (
@@ -67,7 +94,7 @@ export default function Dashboard() {
               {permis.map((c) => (
                 <li key={c.id_chauffeur}>
                   <Link to={`/chauffeurs/${c.id_chauffeur}`} className="grow">{c.prenom} {c.nom}</Link>
-                  <span className="muted small">{formatDate(c.date_expiration_permis)}</span>
+                  <span className="muted small tabular">{formatDate(c.date_expiration_permis)}</span>
                   <PermisBadge date={c.date_expiration_permis} />
                 </li>
               ))}
@@ -82,7 +109,10 @@ export default function Dashboard() {
           <Link to="/chauffeurs">Voir toute la liste</Link>
         </div>
         {recents.length === 0 ? (
-          <p className="muted">Aucun chauffeur pour le moment. Commencez par en ajouter un.</p>
+          <div className="empty-box">
+            <p>Aucun chauffeur pour le moment. Commencez par en ajouter un.</p>
+            <Link className="btn btn-primary" to="/chauffeurs/nouveau">+ Ajouter un chauffeur</Link>
+          </div>
         ) : (
           <ul className="list">
             {recents.map((c) => (

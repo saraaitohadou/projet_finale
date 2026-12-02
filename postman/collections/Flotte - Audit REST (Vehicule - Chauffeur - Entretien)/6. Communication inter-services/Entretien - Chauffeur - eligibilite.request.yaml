@@ -1,0 +1,9 @@
+$kind: http-request
+name: "Entretien -> Chauffeur : eligibilite"
+description: Reproduit ChauffeurClient::eligibilite(). 200 / 404 / 503.
+url: ""
+method: GET
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+order: 2000

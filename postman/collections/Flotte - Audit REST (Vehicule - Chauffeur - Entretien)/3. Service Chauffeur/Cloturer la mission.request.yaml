@@ -1,0 +1,11 @@
+$kind: http-request
+description: 200 = chauffeur et vehicule repassent DISPONIBLE.
+url: ""
+method: POST
+headers:
+  X-API-Key: "{{service_api_key}}"
+  Accept: application/json
+body:
+  type: json
+  content: ""
+order: 6000
