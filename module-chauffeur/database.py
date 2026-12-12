@@ -13,7 +13,7 @@ DB_HOST = os.getenv("DB_HOST", "db-commune")
 DB_PORT = os.getenv("DB_PORT", "3306")
 DB_NAME = os.getenv("DB_NAME", "gestion_flotte")
 DB_USER = os.getenv("DB_USER", "root")
-DB_PASSWORD = os.getenv("DB_PASSWORD", os.getenv("DB_ROOT_PASSWORD", "rootpassword"))
+DB_PASSWORD = os.getenv("DB_PASSWORD", os.getenv("DB_ROOT_PASSWORD", ""))
 
 DATABASE_URL = os.getenv("DATABASE_URL") or (
     f"mysql+pymysql://{quote_plus(DB_USER)}:{quote_plus(DB_PASSWORD)}"
