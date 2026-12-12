@@ -1,3 +1,34 @@
+# Fleet Management Platform
+
+Team project (4 contributors). Sara Ait Ohadou was project lead and owned the driver (Chauffeur) service.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React frontends] --> V[Vehicle service - PHP]
+  UI --> C[Driver service - FastAPI]
+  UI --> F[Fuel service - FastAPI]
+  UI --> M[Maintenance service - Laravel]
+  V --> DB[(Shared MySQL 8)]
+  C --> DB
+  F --> DB
+  M --> DB
+```
+
+## Run
+
+```bash
+cp .env.example .env   # then change every password and secret
+docker compose up --build
+```
+
+Known limitation: the maintenance service image depends on a locally built base image, so it does not build from a fresh clone yet.
+
+Portal: http://localhost:5170
+
+---
+
 # gestion-flotte-vehicules-ws2026
 
 ## Architecture — base de données partagée (choix assumé)
