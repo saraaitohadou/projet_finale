@@ -1,0 +1,37 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  chauffeur-tests:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: module-chauffeur}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -r requirements.txt pytest-cov
+      - run: python -m pytest test_unitaires_chauffeur.py --cov=. --cov-report=term-missing
+  carburant-tests:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: module-carburant}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - run: python -m pytest
+  frontend-tests:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: frontend-entretien}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm install
+      - run: node --test tests/*.test.mjs
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      # entretien-app is left out: its base image only exists locally
+      - run: docker compose build vehicule-service chauffeur-service carburant-service frontend-portail frontend-vehicule frontend-chauffeur frontend-carburant frontend-entretien

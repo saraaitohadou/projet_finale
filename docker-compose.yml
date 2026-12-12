@@ -147,7 +147,7 @@ services:
     environment: &entretien-env
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_KEY: "base64:FWipJPECcyWm1zn77FfVKGRcEjNaqv9A+exl2KyyGik="
+      APP_KEY: ${APP_KEY}
       CACHE_STORE: file
       SESSION_DRIVER: file
       QUEUE_CONNECTION: sync
